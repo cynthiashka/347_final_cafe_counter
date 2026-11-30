@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    image: cynthiashka/cafe-counter:dev
+    ports:
+      - "5000:5000"
+    environment:
+      - APP_ENV=DEV
+      - DEBUG=true
+    volumes:
+      # Monte le code local dans le conteneur :
+      # modification en direct !
+      - ./app:/code

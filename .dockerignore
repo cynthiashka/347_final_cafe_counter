@@ -1,0 +1,8 @@
+.git
+.gitignore
+.idea
+README.md
+compose*.yaml
+__pycache__/
+*.pyc
+.env

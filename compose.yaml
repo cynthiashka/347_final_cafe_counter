@@ -1,0 +1,9 @@
+services:
+  web:
+    # no build here
+    # no image as the base doesn't need to run on its own
+    depends_on:
+      - redis-db
+
+  redis-db:
+    image: redis:7-alpine

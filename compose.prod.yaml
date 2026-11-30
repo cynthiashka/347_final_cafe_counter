@@ -1,0 +1,12 @@
+services:
+  web:
+    # En prod, on récupère l'image
+    # construite depuis Docker Hub (pas de build local)
+    image: cynthiashka/cafe-counter:1.0.0
+    ports:
+      - "8080:5000"
+    environment:
+      - APP_ENV=PROD
+      - DEBUG=false
+    # Pas de volume monté sur /code :
+    # le code source est figé dans l'image
