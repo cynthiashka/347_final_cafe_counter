@@ -4,7 +4,7 @@ services:
   # key defining ONE container (required)
   web:
     # Prod: pull image built from Docker Hub (no local build)
-    image: cynthiashka/cafe-counter:prod
+    image: cynthiashka/cafe-counter:1.1.0
     ports:
       - "8080:5000"
     environment:

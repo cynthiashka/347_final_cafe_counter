@@ -51,7 +51,7 @@
 | Conteneur (service) | Image | Port (hôte → conteneur) | Volume | Rôle |
 | :--- | :--- | :--- | :--- | :--- |
 | `web` (DEV) | `cynthiashka/cafe-counter:dev` (construite localement depuis le `Dockerfile`) | `5000 → 5000` | `./app:/code` | Application Flask |
-| `web` (PROD) | `cynthiashka/cafe-counter:1.0.0` (téléchargée depuis Docker Hub) | `8080 → 5000` | aucun | Application Flask |
+| `web` (PROD) | `cynthiashka/cafe-counter:1.1.0` (téléchargée depuis Docker Hub) | `8080 → 5000` | aucun | Application Flask |
 | `redis-db` | `redis:7-alpine` (image officielle, non republiée) | non exposé | aucun | Stockage du compteur |
 
 Les deux conteneurs communiquent par le **réseau créé automatiquement** par Docker Compose : l'application se connecte à Redis avec le nom de service `redis-db` sur le port `6379`.
@@ -263,15 +263,12 @@ Dépôt public : https://hub.docker.com/r/cynthiashka/cafe-counter
 
 | Tag | Rôle | Modifiable ? | Commande |
 | :--- | :--- | :--- | :--- |
-| `1.0.0` | Version de production, **référencée par `compose.prod.yaml`** | Non, une version publiée n'est jamais réécrite | `docker pull cynthiashka/cafe-counter:1.0.0` |
+| `1.1.0` | Version de production actuelle, **référencée par `compose.prod.yaml`** | Non, une version publiée n'est jamais réécrite | `docker pull cynthiashka/cafe-counter:1.1.0` |
+| `1.0.0` | Version précédente, conservée pour revenir en arrière | Non | `docker pull cynthiashka/cafe-counter:1.0.0` |
 | `prod` | Alias vers la dernière version de production | Oui, déplacé à chaque nouvelle version | `docker pull cynthiashka/cafe-counter:prod` |
 | `dev` | Image de développement partagée | Oui | `docker pull cynthiashka/cafe-counter:dev` |
 
-**Pourquoi garder à la fois `1.0.0` et `prod` ?** Les deux tags désignent la même image, mais ils n'ont pas le même rôle :
-
-- **`1.0.0` est destiné aux machines.** Il ne change jamais, donc `compose.prod.yaml` déploie toujours exactement la même image. Revenir en arrière consiste simplement à remettre un ancien numéro de version.
-- **`prod` est destiné aux personnes.** C'est un alias pratique pour récupérer « la production actuelle » sans connaître le numéro de version (`docker pull cynthiashka/cafe-counter:prod`). Comme il est déplacé à chaque nouvelle version, deux `pull` à des dates différentes peuvent donner deux images différentes. C'est pourquoi le fichier de déploiement ne l'utilise pas.
-
+**Pourquoi référencer `1.1.0` plutôt que `prod` ?** Le tag `prod` est déplacé à chaque nouvelle version. Si le fichier de déploiement l'utilisait, deux déploiements à différentes dates pourraient récupérer deux images différentes. Avec un numéro de version fixe, `compose.prod.yaml` déploie toujours exactement la même image. Pour revenir en arrière, il suffit de remettre `1.0.0`.
 Seule l'image de l'application est publiée. Redis utilise l'image officielle `redis:7-alpine`, référencée directement.
 
 ### Construire et publier les images
