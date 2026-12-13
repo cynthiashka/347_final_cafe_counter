@@ -1,12 +1,14 @@
+# set prod compose project name with top-level name key
+name: docker-cafe-prod
 services:
+  # key defining ONE container (required)
   web:
-    # En prod, on récupère l'image
-    # construite depuis Docker Hub (pas de build local)
-    image: cynthiashka/cafe-counter:1.0.0
+    # Prod: pull image built from Docker Hub (no local build)
+    image: cynthiashka/cafe-counter:1.1.0
     ports:
       - "8080:5000"
     environment:
       - APP_ENV=PROD
       - DEBUG=false
-    # Pas de volume monté sur /code :
-    # le code source est figé dans l'image
+    # No volume mounted at /code:
+    # source code is frozen into the image

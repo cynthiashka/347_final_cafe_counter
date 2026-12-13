@@ -1,6 +1,6 @@
 # ☕ Coffee Counter – Module 347
 
-Application scientifique qui compte le nombre de cafés bus avant de maîtriser Docker. Le compteur est stocké dans une base de données Redis.
+### *Application **scientifique** qui compte le nombre de cafés nécessaires pour maîtriser Docker. (Le compteur est stocké dans une base de données Redis.)*
 
 ## 1. Fonctionnalités de l'application
 
@@ -51,14 +51,14 @@ Application scientifique qui compte le nombre de cafés bus avant de maîtriser 
 | Conteneur (service) | Image | Port (hôte → conteneur) | Volume | Rôle |
 | :--- | :--- | :--- | :--- | :--- |
 | `web` (DEV) | `cynthiashka/cafe-counter:dev` (construite localement depuis le `Dockerfile`) | `5000 → 5000` | `./app:/code` | Application Flask |
-| `web` (PROD) | `cynthiashka/cafe-counter:1.0.0` (téléchargée depuis Docker Hub) | `8080 → 5000` | aucun | Application Flask |
+| `web` (PROD) | `cynthiashka/cafe-counter:1.1.0` (téléchargée depuis Docker Hub) | `8080 → 5000` | aucun | Application Flask |
 | `redis-db` | `redis:7-alpine` (image officielle, non republiée) | non exposé | aucun | Stockage du compteur |
 
-Les deux conteneurs communiquent par le réseau créé automatiquement par Docker Compose : l'application joint Redis avec le nom de service `redis-db` sur le port `6379`.
+Les deux conteneurs communiquent par le **réseau créé automatiquement** par Docker Compose : l'application se connecte à Redis avec le nom de service `redis-db` sur le port `6379`.
 
 ### Organisation des fichiers compose
 
-La configuration est découpée en **un fichier de base et un fichier par environnement**, fusionnés par Docker Compose dans l'ordre donné en ligne de commande (les fichiers suivants complètent ou remplacent le précédent).
+La configuration est découpée en **un fichier de base et un fichier par environnement**. Les deux fichiers sont fusionnés par Docker Compose *dans l'ordre donné en ligne de commande* (les fichiers suivants complètent ou remplacent le précédent).
 
 | Fichier | Contenu | Utilisable seul ? |
 | :--- | :--- | :--- |
@@ -101,45 +101,32 @@ docker-cafe-counter/
 - Docker Desktop (testé sur Windows 11, processeur Intel x86_64)
 - Le dépôt cloné ou le fichier .zip décompressé
 
-### Lancer l'environnement DEV
+### Lancer les environnements côte à côte
+
+DEV et PROD se trouvent dans le même dossier et peuvent tourner en même temps. Chaque fichier déclare son propre nom de projet avec la clé `name:` en haut, donc l'option `-p` n'est pas nécessaire.
 
 ```bash
-docker compose -f compose.yaml -f compose.dev.yaml up --build
-```
-
-Ouvrir http://localhost:5000
-
-### Lancer l'environnement PROD
-
-```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d
 docker compose -f compose.yaml -f compose.prod.yaml up -d
 ```
 
-Ouvrir http://localhost:8080
+### Accéder aux interfaces web
+
+- DEV : `http://localhost:5000`
+- PROD : `http://localhost:8080`
+
+Chaque projet a son propre Redis : les compteurs DEV et PROD sont indépendants.
 
 ### Arrêter un environnement
 
-`down` doit recevoir **les mêmes fichiers** que le `up` qu'il annule :
+Utiliser `down` avec **les mêmes fichiers** que le `up` correspondant :
 
 ```bash
 docker compose -f compose.yaml -f compose.dev.yaml down
 docker compose -f compose.yaml -f compose.prod.yaml down
 ```
 
-### Lancer les deux environnements côte à côte
-
-Les deux environnements sont dans le même dossier : sans précaution, ils forment **le même projet** Compose, et lancer la PROD remplacerait le conteneur `web` de DEV. L'option `-p` donne un nom de projet distinct à chacun :
-
-```bash
-docker compose -p cafe-dev  -f compose.yaml -f compose.dev.yaml  up -d
-docker compose -p cafe-prod -f compose.yaml -f compose.prod.yaml up -d
-```
-
-Pour les arrêter, remplacer `up -d` par `down` en gardant le même `-p`.
-
-Chaque projet a son propre Redis : les compteurs DEV et PROD sont indépendants.
-
-### Accès nécessaires aux vérifications
+### Lire le compteur dans Redis
 
 Aucun compte n'est nécessaire : l'application n'a pas d'authentification et Redis n'a pas de mot de passe. Pour lire le compteur directement dans la base :
 
@@ -148,6 +135,74 @@ docker compose -f compose.yaml -f compose.dev.yaml exec redis-db redis-cli GET c
 ```
 
 (Pour la PROD, remplacer `compose.dev.yaml` par `compose.prod.yaml`.)
+
+### Dépannage et redémarrage
+
+#### Redémarrer proprement
+
+Si un environnement se comporte bizarrement, l'arrêter puis le relancer. `--remove-orphans` supprime aussi les conteneurs qui ne sont plus dans le fichier :
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml down --remove-orphans
+docker compose -f compose.yaml -f compose.dev.yaml up -d
+```
+
+#### Lire les logs
+
+Pour voir ce que l'application affiche :
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml logs -f web
+```
+
+#### Reconstruire l'image (DEV)
+
+Après un changement dans le `Dockerfile` ou `requirements.txt` :
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+```
+
+#### Erreurs courantes
+
+**Le port est déjà utilisé** (`Bind for 0.0.0.0:8080 failed: port is already allocated`)
+Un autre conteneur ou programme occupe le port. Regarder ce qui tourne :
+
+```bash
+docker ps
+netstat -ano | findstr :8080
+```
+
+Soit arrêter le conteneur en cause, soit changer le port publié dans le fichier `compose.*.yaml` concerné. (`netstat ... findstr` est une commande Windows ; sous macOS ou Linux, utiliser `lsof -i :8080`.)
+
+**Un environnement en remplace un autre**
+Vérifier que chaque fichier a bien sa clé `name:` en haut, et qu'elle n'est pas indentée :
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml config
+```
+
+La première ligne doit afficher `name: <nom du projet>`.
+
+**`services.name must be a mapping`**
+La clé `name:` est indentée sous `services:`. Elle doit être tout en haut du fichier, à la colonne 0.
+
+**`service "web" has neither an image nor a build context`**
+Le fichier `compose.yaml` ne fonctionne pas seul : il faut le combiner avec `compose.dev.yaml` ou `compose.prod.yaml`, qui fournissent soit le `build`, soit l'`image`.
+
+**Redis injoignable** (message « Redis est injoignable » dans l'interface)
+Vérifier que le service `redis-db` tourne dans le projet :
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml ps
+```
+
+**Vérifier ce qui tourne**
+
+```bash
+docker compose ls
+docker ps
+```
 
 ## 4. Les 2 environnements et leurs différences
 
@@ -208,15 +263,12 @@ Dépôt public : https://hub.docker.com/r/cynthiashka/cafe-counter
 
 | Tag | Rôle | Modifiable ? | Commande |
 | :--- | :--- | :--- | :--- |
-| `1.0.0` | Version de production, **référencée par `compose.prod.yaml`** | Non, une version publiée n'est jamais réécrite | `docker pull cynthiashka/cafe-counter:1.0.0` |
+| `1.1.0` | Version de production actuelle, **référencée par `compose.prod.yaml`** | Non, une version publiée n'est jamais réécrite | `docker pull cynthiashka/cafe-counter:1.1.0` |
+| `1.0.0` | Version précédente, conservée pour revenir en arrière | Non | `docker pull cynthiashka/cafe-counter:1.0.0` |
 | `prod` | Alias vers la dernière version de production | Oui, déplacé à chaque nouvelle version | `docker pull cynthiashka/cafe-counter:prod` |
 | `dev` | Image de développement partagée | Oui | `docker pull cynthiashka/cafe-counter:dev` |
 
-**Pourquoi garder à la fois `1.0.0` et `prod` ?** Les deux tags désignent la même image, mais ils n'ont pas le même rôle :
-
-- **`1.0.0` est destiné aux machines.** Il ne change jamais, donc `compose.prod.yaml` déploie toujours exactement la même image. Revenir en arrière consiste simplement à remettre un ancien numéro de version.
-- **`prod` est destiné aux personnes.** C'est un alias pratique pour récupérer « la production actuelle » sans connaître le numéro de version (`docker pull cynthiashka/cafe-counter:prod`). Comme il est déplacé à chaque nouvelle version, deux `pull` à des dates différentes peuvent donner deux images différentes. C'est pourquoi le fichier de déploiement ne l'utilise pas.
-
+**Pourquoi référencer `1.1.0` plutôt que `prod` ?** Le tag `prod` est déplacé à chaque nouvelle version. Si le fichier de déploiement l'utilisait, deux déploiements à différentes dates pourraient récupérer deux images différentes. Avec un numéro de version fixe, `compose.prod.yaml` déploie toujours exactement la même image. Pour revenir en arrière, il suffit de remettre `1.0.0`.
 Seule l'image de l'application est publiée. Redis utilise l'image officielle `redis:7-alpine`, référencée directement.
 
 ### Construire et publier les images
@@ -253,7 +305,7 @@ Pour revenir en arrière, remettre l'ancien numéro de version dans `compose.pro
 
 ### Assistance par intelligence artificielle
 
-- **Claude** (Anthropic, modèle Claude Opus 5.5), utilisé comme coach et assistant entre le 13 et le 28 novembre 2026 pour :
+- **Claude** (Anthropic, modèles Claude Opus 5.5 et Claude Haiku 5.5), utilisé comme coach et assistant entre le 13 et le 28 novembre 2026 pour :
   - préparer l'examen (examen d'entraînement à partir des supports du cours) ;
   - expliquer le fonctionnement d'un fichier Compose ;
   - relire et corriger `app.py` (logique du compteur, gestion des pannes Redis, échappement HTML, mode debug limité au DEV) ;

@@ -1,13 +1,19 @@
+# set dev compose project name with top-level name key
+name: docker-cafe-dev
 services:
+  # key defining ONE container (required)
   web:
+    # local build needed fo debug
     build: .
     image: cynthiashka/cafe-counter:dev
     ports:
       - "5000:5000"
     environment:
+      # sets env var to DEV value (= specify runtime env)
+      # then env var will be used in config/app to populate app.env config
       - APP_ENV=DEV
+      # show full stack trace (debug logs)
       - DEBUG=true
     volumes:
-      # Monte le code local dans le conteneur :
-      # modification en direct !
+      # Mount local coding in container = live edition !
       - ./app:/code
