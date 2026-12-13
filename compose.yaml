@@ -1,7 +1,11 @@
+  # Each key under "services" is one container.
 services:
+# Base file, invalid if run alone
+# Override files will supply what's missing here (image or build),
+# through "-f" command
+# (ex: docker compose -f compose.yaml -f compose.prod.yaml up)
   web:
-    # no build here
-    # no image as the base doesn't need to run on its own
+    # sets start order: redis-db starts BEFORE web
     depends_on:
       - redis-db
 
