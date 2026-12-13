@@ -11,6 +11,8 @@ app = Flask(__name__)
 # ---------------------------------------------------------------------------
 # Configuration (12-factor: everything that changes between envs comes from env vars)
 # ---------------------------------------------------------------------------
+# APP_ENV answers "which environment am I?" It sets the app's identity.
+# defaults to PROD if the variable is missing.
 ENV = os.getenv("APP_ENV", "PROD").upper()
 # Debug can only be switched on in DEV: a stray DEBUG=true in PROD is ignored.
 DEBUG_MODE = ENV == "DEV" and os.getenv("DEBUG", "false").lower() == "true"
